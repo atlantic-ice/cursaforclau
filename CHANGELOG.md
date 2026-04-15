@@ -1,0 +1,182 @@
+# Changelog
+
+Все значимые изменения в проекте CURSA документируются здесь.
+
+Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
+
+## [1.3.0] - 2024-12-03
+
+### 📊 Мониторинг (Prometheus + Grafana)
+
+- **Prometheus метрики**: Расширенный сборщик метрик
+  - Counters, Gauges, Histograms
+  - Декораторы `@track_request_time`, `@track_document_processing`
+  - Middleware для автоматического сбора HTTP-метрик
+- **Alert Rules**: Правила алертинга
+  - HighErrorRate, HighResponseTime, ServiceDown
+  - HighMemoryUsage, LowDiskSpace, SlowDocumentProcessing
+- **Grafana Dashboard**: Готовый дашборд с панелями:
+  - Overview (статус, uptime, счётчики)
+  - Request Metrics (RPS, latency percentiles)
+  - Document Processing (throughput, время)
+  - System Metrics (CPU, RAM, диск)
+  - Errors (rate by type, exceptions)
+
+### 🔄 Background Tasks (Celery + Redis)
+
+- **Celery Worker**: Фоновая обработка документов
+  - `process_document` — полный цикл обработки
+  - `send_email` — отправка уведомлений
+  - `cleanup_old_files` — очистка старых файлов
+  - `batch_process` — пакетная обработка
+- **Celery Beat**: Периодические задачи
+  - Ежедневная очистка файлов старше 7 дней
+  - Ежеминутный health check системы
+- **Redis**: Брокер сообщений и кэш результатов
+
+### 📧 Email-уведомления
+
+- **EmailService**: Полноценный сервис отправки
+  - SMTP с TLS
+  - Шаблоны писем (corrections_ready, error, batch_summary)
+  - Прикрепление файлов (DOCX, PDF)
+- **Шаблоны**: 5 готовых шаблонов
+  - default, corrections_ready, batch_summary, error, weekly_report
+
+### 🐳 Docker Compose (расширенный)
+
+- **Redis**: Брокер для Celery с persistence
+- **Celery Worker**: 2 воркера с автоперезапуском
+- **Celery Beat**: Планировщик периодических задач
+- **Prometheus**: Сбор метрик с retention 15 дней
+- **Grafana**: Дашборды с auto-provisioning
+
+### 📦 Зависимости
+
+- **Backend**: celery>=5.3.0, redis>=5.0.0
+
+### 📁 Новые файлы
+
+- `backend/app/metrics/prometheus.py` — сборщик метрик
+- `backend/app/tasks/celery_tasks.py` — Celery задачи
+- `backend/app/services/email_service.py` — email сервис
+- `monitoring/prometheus/prometheus.yml` — конфиг Prometheus
+- `monitoring/prometheus/rules/alerts.yml` — правила алертов
+- `monitoring/grafana/dashboards/cursa-dashboard.json` — дашборд
+
+---
+
+## [1.2.0] - 2024-12-02
+
+### 🧪 E2E-тестирование (Playwright)
+
+- **Playwright**: Настроен E2E-тестирование с поддержкой:
+  - Chromium, Firefox, мобильные браузеры
+  - Авто-запуск dev-серверов (React :3000, Flask :5000)
+  - Параллельное выполнение тестов
+- **Тесты загрузки**: 8 тестов для потока загрузки документов
+- **Тесты профилей**: 5 тестов для страницы профилей
+- **API-тесты**: 9 тестов для эндпоинтов API
+
+### 🔌 WebSocket прогресс (Socket.IO)
+
+- **Flask-SocketIO**: Real-time прогресс обработки документов
+- **ProgressEmitter**: Бэкенд-класс с этапами:
+  - upload (0-10%), extract (10-25%), check (25-50%)
+  - correct (50-85%), report (85-95%), complete (100%)
+- **useProgress Hook**: React-хук для WebSocket-подключения
+- **ProgressTracker**: UI-компонент с визуализацией этапов
+
+### 📱 PWA (Progressive Web App)
+
+- **Service Worker**: Кэширование и офлайн-поддержка
+  - Стратегии: Network First, Cache First, Stale While Revalidate
+  - Предварительное кэширование App Shell
+- **Manifest.json**: Расширен shortcuts, screenshots, categories
+- **Offline-страница**: Стилизованная страница для офлайн-режима
+- **serviceWorkerRegistration.js**: API для управления SW
+
+### 📦 Зависимости
+
+- **Backend**: flask-socketio>=5.3.0, eventlet>=0.33.0
+- **Frontend**: socket.io-client>=4.7.0, @playwright/test>=1.50.0
+
+### 🔧 Скрипты
+
+- `npm run test:e2e` — запуск E2E-тестов
+- `npm run test:e2e:ui` — интерактивный режим Playwright
+- `npm run test:e2e:report` — просмотр отчёта
+
+---
+
+## [1.1.0] - 2024-12-02
+
+### ⚡ Производительность
+
+- **Lazy Loading**: Реализована ленивая загрузка страниц (UploadPage, ReportPage, ProfilesPage)
+  - Уменьшение размера main.js на **220.91 KB**
+  - Автоматическое code-splitting на 8 чанков
+- **LRU-кэш профилей**: Кэширование JSON-профилей с `@lru_cache(maxsize=32)`
+- **React.memo**: Оптимизация рендеринга для StarLogo, Footer
+- **PageLoader**: Плавный индикатор загрузки при lazy loading
+
+### 🛡️ Безопасность
+
+- **Rate Limiting**: Flask-Limiter для защиты API
+  - 100 запросов/минуту для общих эндпоинтов
+  - 10 запросов/минуту для загрузки файлов
+- **Security Headers**: 
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: DENY`
+  - `X-XSS-Protection: 1; mode=block`
+- **Улучшенный CORS**: Настраиваемые origins через переменные окружения
+
+### 🧪 Качество кода
+
+- **ErrorBoundary**: Глобальная обработка React-ошибок
+  - Кастомный fallback UI
+  - Логирование через logger.js
+  - Кнопки сброса и перезагрузки
+- **PropTypes**: Добавлены для всех компонентов
+- **Type Hints**: Python утилиты с полными аннотациями типов
+- **Frontend тесты**: 
+  - ErrorBoundary.test.js (5 тестов)
+  - StarLogo.test.js (10 тестов)
+  - Моки для framer-motion, axios
+
+### 📝 Улучшения
+
+- **logger.js**: Централизованное логирование с уровнями и подавлением в production
+- **Обновлённая документация**: README.md с badges и архитектурой
+- **displayName**: Для всех memo-компонентов
+
+### 🐛 Исправления
+
+- Исправлена конфигурация setupTests.js для Jest
+- Исправлены импорты в тестах StarLogo
+
+---
+
+## [1.0.0] - 2024-11-XX
+
+### Добавлено
+
+- Первоначальный релиз системы нормоконтроля
+- Проверка документов DOCX по ГОСТ 7.32-2017
+- Многопроходная коррекция документов
+- XML-редактор для OOXML
+- REST API с Swagger документацией
+- React frontend с Material-UI
+- Профили нормоконтроля (ГОСТ, БГПУ)
+- Генерация отчётов в DOCX
+
+---
+
+## Типы изменений
+
+- **Добавлено** — для новых функций
+- **Изменено** — для изменений в существующей функциональности
+- **Устарело** — для функций, которые будут удалены
+- **Удалено** — для удалённых функций
+- **Исправлено** — для исправления ошибок
+- **Безопасность** — для уязвимостей

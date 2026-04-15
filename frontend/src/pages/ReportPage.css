@@ -1,0 +1,20 @@
+/* ReportPage - Modern design system enhancements */
+
+/* Recharts tooltip styling */
+.recharts-tooltip-cursor {
+  fill: color-mix(in srgb, oklch(var(--primary)) 16%, transparent) !important;
+}
+
+/* Stat card icon transition */
+.stat-icon {
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Print styles */
+@media print {
+  .glass-card {
+    background: oklch(var(--card));
+    border: 1px solid oklch(var(--border));
+    box-shadow: none;
+  }
+}
